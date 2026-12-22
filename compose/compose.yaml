@@ -1,0 +1,9 @@
+include:
+  - postgres.yaml
+  - qbittorrent.yaml
+  - jellyfin.yaml
+  - portainer.yaml
+  - immich.yaml
+  - openwebui.yaml
+  - energy-monitor.yaml
+  - paperless-ngx.yaml

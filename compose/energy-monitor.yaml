@@ -1,0 +1,27 @@
+services:
+  energy-monitor:
+    build:
+      context: ../energy-monitor
+    container_name: energy-monitor
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      ENERGY_DB_PATH: /data/energy-monitor.sqlite3
+      POWER_CAP_PATH: /host/sys/class/powercap
+      HWMON_PATH: /host/sys/class/hwmon
+      SAMPLE_INTERVAL: 60
+    volumes:
+      - ../data/energy-monitor:/data
+      - /etc/localtime:/etc/localtime:ro
+      - /sys/devices:/host/sys/devices:ro
+      - /sys/class/powercap:/host/sys/class/powercap:ro
+      - /sys/class/hwmon:/host/sys/class/hwmon:ro
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${ENERGY_MONITOR_PORT:-8090}:8090"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped

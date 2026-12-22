@@ -1,0 +1,45 @@
+services:
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich-database
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-immich}
+      POSTGRES_INITDB_ARGS: --data-checksums
+      PAPERLESS_DB_NAME: ${PAPERLESS_DB_NAME:-paperless}
+      PAPERLESS_DB_USER: ${PAPERLESS_DB_USER:-paperless}
+      PAPERLESS_DB_PASSWORD: ${PAPERLESS_DB_PASSWORD:?Set PAPERLESS_DB_PASSWORD in .env}
+    volumes:
+      - ${DB_DATA_LOCATION:-../data/immich/postgres}:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    shm_size: 128mb
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready --dbname="$${POSTGRES_DB}" --username="$${POSTGRES_USER}" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  database-init:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich-database-init
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      PGHOST: database
+      PGPORT: 5432
+      PGPASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_DB: ${DB_DATABASE_NAME:-immich}
+      PAPERLESS_DB_NAME: ${PAPERLESS_DB_NAME:-paperless}
+      PAPERLESS_DB_USER: ${PAPERLESS_DB_USER:-paperless}
+      PAPERLESS_DB_PASSWORD: ${PAPERLESS_DB_PASSWORD:?Set PAPERLESS_DB_PASSWORD in .env}
+    volumes:
+      - ./postgres-init:/init:ro
+    entrypoint: ["/bin/bash", "/init/20-create-paperless-database.sh"]
+    restart: "no"

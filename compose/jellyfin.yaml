@@ -1,0 +1,12 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes:
+      - ${JELLYFIN_CONFIG_LOCATION:-../data/jellyfin/config}:/config
+      - ${JELLYFIN_CACHE_LOCATION:-../data/jellyfin/cache}:/cache
+      - ${MEDIA_LOCATION:-../data/media}:/media:ro
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${JELLYFIN_HTTP_PORT:-8096}:8096"
+    restart: unless-stopped

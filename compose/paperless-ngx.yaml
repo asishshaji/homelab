@@ -1,0 +1,37 @@
+services:
+  paperless-broker:
+    image: redis:7-alpine
+    container_name: paperless-broker
+    volumes:
+      - ${PAPERLESS_REDIS_LOCATION:-../data/paperless/redis}:/data
+    restart: unless-stopped
+
+  paperless-webserver:
+    image: ghcr.io/paperless-ngx/paperless-ngx:latest
+    container_name: paperless-ngx
+    depends_on:
+      paperless-broker:
+        condition: service_started
+      database:
+        condition: service_healthy
+    environment:
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      PAPERLESS_REDIS: redis://paperless-broker:6379
+      PAPERLESS_DBHOST: database
+      PAPERLESS_DBNAME: ${PAPERLESS_DB_NAME:-paperless}
+      PAPERLESS_DBUSER: ${PAPERLESS_DB_USER:-paperless}
+      PAPERLESS_DBPASS: ${PAPERLESS_DB_PASSWORD:?Set PAPERLESS_DB_PASSWORD in .env}
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?Set PAPERLESS_SECRET_KEY in .env}
+      PAPERLESS_URL: ${PAPERLESS_URL:-}
+      PAPERLESS_TIME_ZONE: ${TZ:-Etc/UTC}
+      PAPERLESS_OCR_LANGUAGES: ${PAPERLESS_OCR_LANGUAGES:-eng}
+    volumes:
+      - ${PAPERLESS_DATA_LOCATION:-../data/paperless/data}:/usr/src/paperless/data
+      - ${PAPERLESS_MEDIA_LOCATION:-../data/paperless/media}:/usr/src/paperless/media
+      - ${PAPERLESS_EXPORT_LOCATION:-../data/paperless/export}:/usr/src/paperless/export
+      - ${PAPERLESS_CONSUME_LOCATION:-../data/paperless/consume}:/usr/src/paperless/consume
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${PAPERLESS_PORT:-8000}:8000"
+    restart: unless-stopped

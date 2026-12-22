@@ -1,0 +1,40 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_VERSION:-release}
+    container_name: immich-server
+    environment:
+      DB_HOSTNAME: database
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_DATABASE_NAME: ${DB_DATABASE_NAME:-immich}
+      REDIS_HOSTNAME: redis
+    volumes:
+      - ${UPLOAD_LOCATION:-../data/immich/library}:/data
+      - ${IMMICH_CACHE_LOCATION:-../data/immich/cache}:/cache
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${IMMICH_PORT:-2283}:2283"
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}
+    container_name: immich-machine-learning
+    volumes:
+      - ${IMMICH_MODEL_CACHE_LOCATION:-../data/immich/model-cache}:/cache
+    restart: unless-stopped
+
+  redis:
+    image: valkey/valkey:9
+    container_name: immich-redis
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+

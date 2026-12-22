@@ -1,0 +1,13 @@
+services:
+  openwebui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: openwebui
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${OPENWEBUI_DATA_LOCATION:-../data/openwebui}:/app/backend/data
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${OPEN_WEBUI_PORT:-3000}:8080"
+    restart: unless-stopped
