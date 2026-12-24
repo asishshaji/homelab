@@ -1,0 +1,18 @@
+services:
+  frigate:
+    image: ghcr.io/blakeblackshear/frigate:stable
+    container_name: frigate
+    shm_size: 512mb
+    stop_grace_period: 30s
+    volumes:
+      - ${FRIGATE_CONFIG_LOCATION:-../data/frigate/config}:/config
+      - ${FRIGATE_STORAGE_LOCATION:-../data/frigate/storage}:/media/frigate
+      - type: tmpfs
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${FRIGATE_UI_PORT:-8971}:8971"
+      - "${LAN_BIND_IP:-127.0.0.1}:${FRIGATE_WEBRTC_PORT:-8555}:8555/tcp"
+      - "${LAN_BIND_IP:-127.0.0.1}:${FRIGATE_WEBRTC_PORT:-8555}:8555/udp"
+    restart: unless-stopped

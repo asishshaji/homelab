@@ -1,0 +1,12 @@
+services:
+  beszel:
+    image: henrygd/beszel:latest
+    container_name: beszel
+    environment:
+      APP_URL: ${BESZEL_APP_URL:-http://localhost:8091}
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${BESZEL_PORT:-8091}:8090"
+    volumes:
+      - ${BESZEL_DATA_LOCATION:-../data/beszel/hub}:/beszel_data
+      - ${BESZEL_SOCKET_LOCATION:-../data/beszel/socket}:/beszel_socket
+    restart: unless-stopped

@@ -1,0 +1,16 @@
+services:
+  beszel-agent:
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    network_mode: host
+    volumes:
+      - ${BESZEL_AGENT_DATA_LOCATION:-../data/beszel/agent}:/var/lib/beszel-agent
+      - ${BESZEL_SOCKET_LOCATION:-../data/beszel/socket}:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: ${BESZEL_APP_URL:-http://localhost:8091}
+      KEY: ${BESZEL_AGENT_KEY:?Set BESZEL_AGENT_KEY in .env}
+      TOKEN: ${BESZEL_AGENT_TOKEN:?Set BESZEL_AGENT_TOKEN in .env}
+  
+    restart: unless-stopped

@@ -1,0 +1,16 @@
+services:
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    environment:
+      TZ: ${TZ:-Etc/UTC}
+      FTLCONF_webserver_api_password: ${PIHOLE_WEBPASSWORD:?Set PIHOLE_WEBPASSWORD in .env}
+      FTLCONF_dns_listeningMode: ALL
+      FTLCONF_dns_upstreams: ${PIHOLE_DNS_UPSTREAMS:-1.1.1.1;1.0.0.1}
+    volumes:
+      - ../data/pihole/etc-pihole:/etc/pihole
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:53:53/tcp"
+      - "${LAN_BIND_IP:-127.0.0.1}:53:53/udp"
+      - "${LAN_BIND_IP:-127.0.0.1}:${PIHOLE_WEB_PORT:-8081}:80/tcp"
+    restart: unless-stopped
