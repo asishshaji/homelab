@@ -1,8 +1,9 @@
 # Server services
 
 The `compose/` folder contains separate Docker Compose files for qBittorrent,
-Jellyfin, Portainer, Immich, Open WebUI, Paperless-ngx, Frigate, Beszel, and
-Pi-hole. Its `compose.yaml` includes them all, so the whole stack can be managed together.
+Jellyfin, Portainer, Immich, Open WebUI, Paperless-ngx, Frigate, Beszel,
+Pi-hole, Prometheus, Grafana, and the PySpark/Jupyter/Spark cluster. Its
+`compose.yaml` includes them all, so the whole stack can be managed together.
 Immich's file also defines its cache and machine-learning services. PostgreSQL
 is shared by Immich and Paperless through `compose/postgres.yaml`.
 
@@ -19,8 +20,9 @@ For more information, see the [service guides](./docs/services/README.md),
    `replace-with-...` value in `.env` with a unique secret. This includes
    `DB_PASSWORD`, `PAPERLESS_DB_PASSWORD`, `PAPERLESS_SECRET_KEY`,
    and `PIHOLE_WEBPASSWORD`.
-3. Adjust the storage paths in `.env` if your media or Immich library is on a
-   separate disk. The default paths keep persistent data under `./data/`.
+3. Adjust the storage paths in `.env` if your media, monitoring, or analysis
+   data is on a separate disk. The default paths keep persistent data under
+   `./data/`.
 4. The complete stack includes the Beszel Agent, which requires
    `BESZEL_AGENT_KEY` and `BESZEL_AGENT_TOKEN`. For first-time setup, start
    only the Hub with `docker compose --env-file .env -f compose/beszel.yaml
@@ -88,9 +90,51 @@ Open the services at:
 - Paperless-ngx: `http://SERVER:8000`
 - Frigate: `http://SERVER:8971`
 - Beszel: `http://SERVER:8091`
+- Prometheus: `http://SERVER:9090`
+- Grafana: `http://SERVER:3001`
+- Jupyter: `http://SERVER:8888`
+- Spark master: `http://SERVER:8082`
+- Spark worker: `http://SERVER:8083`
 
 Replace `SERVER` with `localhost` for local access, or the server's LAN address
 when `LAN_BIND_IP` is configured for LAN access.
+
+## PySpark testing
+
+The local testing stack runs Jupyter with a standalone Spark master and one
+resource-limited worker. Start it independently:
+
+```bash
+docker compose --env-file .env -f compose/pyspark.yaml up -d
+docker compose --env-file .env -f compose/pyspark.yaml logs jupyter
+```
+
+Open `http://localhost:8888` and use the `JUPYTER_TOKEN` configured in `.env`.
+The Spark master UI is at `http://localhost:8082`; the worker UI is at
+`http://localhost:8083`. These ports bind to localhost by default. Set
+`LAN_BIND_IP` to the server's LAN address only when LAN access is intended;
+do not expose the notebook or Spark UIs to the public internet.
+
+Notebooks persist in `data/pyspark/notebooks/`, Spark worker files in
+`data/pyspark/work/`, and input files in `data/pyspark/data/`. In a notebook,
+connect to the cluster with:
+
+```python
+from pyspark.sql import SparkSession
+
+spark = (
+    SparkSession.builder
+    .appName("local-test")
+    .master("spark://spark-master:7077")
+    .config("spark.driver.host", "jupyter")
+    .config("spark.driver.bindAddress", "0.0.0.0")
+    .getOrCreate()
+)
+```
+
+Change published ports with `JUPYTER_PORT`, `SPARK_MASTER_UI_PORT`, and
+`SPARK_WORKER_UI_PORT`. The Spark master RPC port remains private to the
+Compose network.
 
 Open WebUI connects to Ollama on the Docker host at port 11434 by default. If
 Ollama is running elsewhere, set `OLLAMA_BASE_URL` in `.env` to its reachable

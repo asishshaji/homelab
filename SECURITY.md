@@ -15,6 +15,9 @@
 - Web and administrative interfaces bind to localhost by default. Set
   `LAN_BIND_IP` only when LAN access is intended and firewall the host
   accordingly.
+- Prometheus has no authentication in this configuration. Keep its web
+  interface and Grafana restricted to trusted local/LAN access; do not expose
+  them directly to the public internet.
 - Do not forward administrative web interfaces, DNS, or media service
   management ports directly from the public internet. Use a VPN or a
   properly secured remote-access gateway.

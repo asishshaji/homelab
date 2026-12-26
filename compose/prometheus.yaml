@@ -1,0 +1,24 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    user: "${PUID:-1000}:${PGID:-1000}"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${PROMETHEUS_DATA_LOCATION:-../data/prometheus}:/prometheus
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${PROMETHEUS_PORT:-9090}:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    user: "${PUID:-1000}:${PGID:-1000}"
+    depends_on:
+      - prometheus
+    volumes:
+      - ${GRAFANA_DATA_LOCATION:-../data/grafana}:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${GRAFANA_PORT:-3001}:3000"
+    restart: unless-stopped

@@ -22,6 +22,8 @@ server's LAN address when LAN binding is enabled.
 | Pi-hole | [Pi-hole](pihole.md) | `http://SERVER:8081/admin` |
 | Frigate | [Frigate](frigate.md) | `http://SERVER:8971` |
 | Beszel | [Beszel](beszel.md) | `http://SERVER:8091` |
+| Prometheus and Grafana | [Monitoring](monitoring.md) | `http://SERVER:3001` (Grafana), `http://SERVER:9090` (Prometheus) |
+| PySpark/Jupyter/Spark | [PySpark](pyspark.md) | Jupyter `http://SERVER:8888`, Spark master `http://SERVER:8082`, Spark worker `http://SERVER:8083` |
 
 ## Common Compose operations
 

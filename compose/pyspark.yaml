@@ -1,0 +1,70 @@
+services:
+  spark-master:
+    image: quay.io/jupyter/pyspark-notebook:spark-3.5.3
+    container_name: pyspark-master
+    command:
+      - /usr/local/spark/bin/spark-class
+      - org.apache.spark.deploy.master.Master
+      - --host
+      - spark-master
+      - --port
+      - "7077"
+      - --webui-port
+      - "8080"
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${SPARK_MASTER_UI_PORT:-8082}:8080"
+    mem_limit: 768m
+    cpus: 0.5
+    restart: unless-stopped
+
+  spark-worker:
+    image: quay.io/jupyter/pyspark-notebook:spark-3.5.3
+    container_name: pyspark-worker
+    command:
+      - /usr/local/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - spark://spark-master:7077
+      - --host
+      - spark-worker
+      - --port
+      - "7078"
+      - --webui-port
+      - "8081"
+      - --cores
+      - "${SPARK_WORKER_CORES:-1}"
+      - --memory
+      - ${SPARK_WORKER_MEMORY:-1g}
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+      SPARK_WORKER_DIR: /home/jovyan/spark-work
+    volumes:
+      - ${PYSPARK_NOTEBOOK_LOCATION:-../data/pyspark/notebooks}:/home/jovyan/work
+      - ${PYSPARK_WORK_LOCATION:-../data/pyspark/work}:/home/jovyan/spark-work
+      - ${PYSPARK_DATA_LOCATION:-../data/pyspark/data}:/home/jovyan/data
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${SPARK_WORKER_UI_PORT:-8083}:8081"
+    depends_on:
+      - spark-master
+    mem_limit: 1536m
+    cpus: 1.0
+    restart: unless-stopped
+
+  jupyter:
+    image: quay.io/jupyter/pyspark-notebook:spark-3.5.3
+    container_name: pyspark-jupyter
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN in .env}
+      SPARK_LOCAL_HOSTNAME: jupyter
+      PYSPARK_SUBMIT_ARGS: --driver-memory 1g pyspark-shell
+    volumes:
+      - ${PYSPARK_NOTEBOOK_LOCATION:-../data/pyspark/notebooks}:/home/jovyan/work
+      - ${PYSPARK_DATA_LOCATION:-../data/pyspark/data}:/home/jovyan/data
+    ports:
+      - "${LAN_BIND_IP:-127.0.0.1}:${JUPYTER_PORT:-8888}:8888"
+    depends_on:
+      - spark-master
+    mem_limit: 2g
+    cpus: 2.0
+    restart: unless-stopped
